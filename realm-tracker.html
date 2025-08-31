@@ -1,0 +1,4329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=5.0">
+    <meta name="theme-color" content="#8b5cf6">
+    <meta name="description" content="HabitGrow - Gamified habit tracker that grows virtual plants as you build real habits. No backend required.">
+    <meta name="keywords" content="habit tracker, gamification, plant growth, productivity, streaks, skip tokens">
+    <title>HabitGrow 🌱 - Gamified Habit Tracker</title>
+    <style>
+        /* HabitGrow Nature Theme - Base Variables */
+        :root {
+            --bg-primary: #0f1419;
+            --bg-secondary: #1a2332;
+            --bg-accent: #2d3748;
+            --plant-green: #48bb78;
+            --growth-light: #68d391;
+            --bloom-pink: #ed64a6;
+            --earth-brown: #a0522d;
+            --sky-blue: #4299e1;
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --text-muted: #718096;
+            --shadow-glow: 0 0 20px rgba(72, 187, 120, 0.3);
+            --shadow-hover: 0 10px 30px rgba(72, 187, 120, 0.4);
+            --border-glow: 1px solid rgba(72, 187, 120, 0.3);
+            --gradient-primary: linear-gradient(135deg, var(--plant-green), var(--growth-light));
+            --gradient-secondary: linear-gradient(135deg, var(--bloom-pink), var(--sky-blue));
+        }
+
+        /* Mood-based theme variations */
+        [data-mood="happy"] {
+            --bg-primary: #1a202c;
+            --plant-green: #68d391;
+            --growth-light: #9ae6b4;
+            --shadow-glow: 0 0 25px rgba(104, 211, 145, 0.4);
+        }
+
+        [data-mood="focused"] {
+            --bg-primary: #2d3748;
+            --plant-green: #4299e1;
+            --growth-light: #63b3ed;
+            --shadow-glow: 0 0 20px rgba(66, 153, 225, 0.3);
+        }
+
+        [data-mood="calm"] {
+            --bg-primary: #322659;
+            --plant-green: #9f7aea;
+            --growth-light: #b794f6;
+            --shadow-glow: 0 0 20px rgba(159, 122, 234, 0.3);
+        }
+
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(236, 72, 153, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            animation: backgroundPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes backgroundPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 46, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: var(--border-glow);
+            z-index: 1000;
+            padding: 1rem 2rem;
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--gradient-primary);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            background-clip: text;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-tab {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            border: var(--border-glow);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .nav-tab.active,
+        .nav-tab:hover {
+            background: var(--gradient-primary);
+            color: white;
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+
+        /* Main Container */
+        .main-container {
+            margin-top: 80px;
+            padding: 2rem;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Section Base */
+        .section {
+            display: none;
+            animation: sectionFadeIn 0.5s ease-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes sectionFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Card Base */
+        .card {
+            background: rgba(26, 26, 46, 0.8);
+            border: var(--border-glow);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--neon-cyan);
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: var(--border-glow);
+            color: var(--text-primary);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        /* Responsive Grid */
+        .grid {
+            display: grid;
+            gap: 2rem;
+        }
+
+        .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+        .grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+        .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+        /* Enhanced Mobile Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .progress-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .achievements-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --shadow-glow: 0 0 15px rgba(139, 92, 246, 0.2);
+                --shadow-hover: 0 8px 25px rgba(139, 92, 246, 0.3);
+            }
+
+            body {
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+            .nav {
+                padding: 1rem;
+            }
+            
+            .nav-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .logo {
+                font-size: 1.5rem;
+                text-align: center;
+            }
+            
+            .nav-tabs {
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .nav-tab {
+                padding: 0.6rem 1rem;
+                font-size: 0.85rem;
+                min-width: auto;
+                flex: 1;
+                max-width: 120px;
+            }
+            
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .card {
+                padding: 1.25rem;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .user-card {
+                padding: 1.5rem;
+            }
+
+            .user-avatar {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5rem;
+            }
+
+            .user-info h2 {
+                font-size: 1.3rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+
+            .stat-item {
+                padding: 1rem;
+            }
+
+            .habits-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .habit-card {
+                padding: 1.25rem;
+            }
+
+            .habit-header h3 {
+                font-size: 1.1rem;
+            }
+
+            .habit-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+
+            .modal-content {
+                margin: 0.5rem;
+                max-width: calc(100vw - 1rem);
+                max-height: calc(100vh - 1rem);
+                overflow-y: auto;
+            }
+
+            .btn {
+                padding: 0.75rem 1.5rem;
+                font-size: 0.9rem;
+                min-height: 44px;
+                touch-action: manipulation;
+            }
+
+            .notification-container {
+                top: 10px;
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .notification {
+                padding: 0.75rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            /* Touch-friendly interactions */
+            .nav-tab, .habit-card, .achievement-item {
+                min-height: 44px;
+                touch-action: manipulation;
+            }
+
+            .habit-card:hover {
+                transform: translateY(-2px);
+            }
+
+            .card:hover {
+                transform: translateY(-4px) scale(1.01);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .nav-tab {
+                font-size: 0.8rem;
+                padding: 0.5rem 0.75rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .user-card, .habit-card, .settings-card {
+                padding: 1rem;
+            }
+
+            .modal-content {
+                margin: 0.25rem;
+                max-width: calc(100vw - 0.5rem);
+            }
+
+            .notification {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Landscape mobile optimization */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .nav-container {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .nav-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+
+            .nav-tabs::-webkit-scrollbar {
+                display: none;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Progress Section Styles */
+        .progress-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .progress-header h1 {
+            font-size: 2.5rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Realm Map */
+        .realm-map {
+            margin-bottom: 3rem;
+        }
+
+        .realm-map h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--neon-cyan);
+        }
+
+        .realm-path {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            padding: 2rem;
+            background: rgba(26, 26, 46, 0.3);
+            border-radius: 15px;
+            border: var(--border-glow);
+        }
+
+        .realm-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            border-radius: 10px;
+            min-width: 120px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .realm-node.completed {
+            background: rgba(139, 92, 246, 0.2);
+            border: 2px solid var(--neon-purple);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .realm-node.current {
+            background: rgba(6, 182, 212, 0.2);
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.4);
+            animation: realmPulse 2s ease-in-out infinite;
+        }
+
+        .realm-node.locked {
+            background: rgba(113, 113, 122, 0.1);
+            border: 2px solid var(--text-muted);
+            opacity: 0.6;
+        }
+
+        .realm-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .realm-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .realm-level {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .realm-connector {
+            width: 40px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan));
+            margin: 0 0.5rem;
+        }
+
+        @keyframes realmPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Progress Stats Grid */
+        .progress-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .progress-card {
+            background: rgba(26, 26, 46, 0.4);
+            border: var(--border-glow);
+            border-radius: 15px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .progress-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--neon-cyan);
+        }
+
+        .progress-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .progress-card h3 {
+            margin-bottom: 1.5rem;
+            color: var(--neon-cyan);
+            font-size: 1.2rem;
+        }
+
+        /* XP and Streak Details */
+        .xp-details, .streak-details {
+            margin-top: 1rem;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            color: var(--neon-gold);
+            font-weight: 600;
+        }
+
+        /* Heatmap */
+        .heatmap-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .heatmap-months {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(53, 1fr);
+            gap: 2px;
+            height: 120px;
+        }
+
+        .heatmap-day {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            background: rgba(113, 113, 122, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .heatmap-day[data-level="1"] { background: rgba(139, 92, 246, 0.3); }
+        .heatmap-day[data-level="2"] { background: rgba(139, 92, 246, 0.5); }
+        .heatmap-day[data-level="3"] { background: rgba(139, 92, 246, 0.7); }
+        .heatmap-day[data-level="4"] { background: rgba(139, 92, 246, 1); }
+
+        .heatmap-legend {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-colors {
+            display: flex;
+            gap: 2px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            background: rgba(113, 113, 122, 0.2);
+        }
+
+        .legend-color[data-level="1"] { background: rgba(139, 92, 246, 0.3); }
+        .legend-color[data-level="2"] { background: rgba(139, 92, 246, 0.5); }
+        .legend-color[data-level="3"] { background: rgba(139, 92, 246, 0.7); }
+        .legend-color[data-level="4"] { background: rgba(139, 92, 246, 1); }
+
+        /* Weekly Chart */
+        .weekly-chart {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            height: 150px;
+            padding: 1rem 0;
+        }
+
+        .week-day {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+        }
+
+        .day-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .day-bar {
+            width: 20px;
+            background: var(--gradient-primary);
+            border-radius: 10px 10px 0 0;
+            min-height: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .day-value {
+            font-size: 0.8rem;
+            color: var(--neon-gold);
+            font-weight: 600;
+        }
+
+        /* Category Performance */
+        .category-performance {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .category-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .category-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .category-name {
+            font-size: 0.9rem;
+        }
+
+        .category-percentage {
+            color: var(--neon-gold);
+            font-weight: 600;
+        }
+
+        .category-bar {
+            height: 8px;
+            background: rgba(113, 113, 122, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .category-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Mobile Responsive for Progress */
+        @media (max-width: 768px) {
+            .realm-path {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .realm-connector {
+                width: 2px;
+                height: 20px;
+                transform: rotate(90deg);
+            }
+
+            .progress-stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .heatmap-months {
+                grid-template-columns: repeat(6, 1fr);
+                font-size: 0.7rem;
+            }
+
+            .heatmap-grid {
+                grid-template-columns: repeat(26, 1fr);
+            }
+        }
+
+        /* Achievements Section Styles */
+        .achievements-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .achievements-header h1 {
+            font-size: 2.5rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .achievements-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .achievement-stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(26, 26, 46, 0.4);
+            border: var(--border-glow);
+            border-radius: 10px;
+            min-width: 120px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--neon-gold);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Achievement Categories */
+        .achievement-categories {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .category-filter {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: var(--border-glow);
+            border-radius: 25px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .category-filter.active,
+        .category-filter:hover {
+            background: var(--gradient-primary);
+            color: white;
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+
+        /* Achievements Grid */
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .achievement-card {
+            background: rgba(26, 26, 46, 0.4);
+            border: var(--border-glow);
+            border-radius: 15px;
+            padding: 2rem;
+            position: relative;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .achievement-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .achievement-card.unlocked {
+            border-color: var(--neon-cyan);
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .achievement-card.unlocked::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+        }
+
+        .achievement-card.locked {
+            opacity: 0.7;
+            border-color: var(--text-muted);
+        }
+
+        .achievement-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .achievement-info h3 {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.2rem;
+        }
+
+        .achievement-info p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .achievement-reward {
+            color: var(--neon-gold);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .achievement-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 30px;
+            height: 30px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .achievement-progress {
+            margin-top: 1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(113, 113, 122, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient-primary);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: progressShimmer 2s ease-in-out infinite;
+        }
+
+        @keyframes progressShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        /* Recent Achievements */
+        .recent-achievements {
+            background: rgba(26, 26, 46, 0.3);
+            border: var(--border-glow);
+            border-radius: 15px;
+            padding: 2rem;
+        }
+
+        .recent-achievements h2 {
+            color: var(--neon-pink);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .recent-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .recent-item:hover {
+            background: rgba(139, 92, 246, 0.2);
+            transform: translateX(5px);
+        }
+
+        .recent-icon {
+            font-size: 1.5rem;
+            width: 40px;
+            text-align: center;
+        }
+
+        .recent-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .recent-name {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .recent-time {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .recent-xp {
+            color: var(--neon-gold);
+            font-weight: 600;
+        }
+
+        /* Mobile Responsive for Achievements */
+        @media (max-width: 768px) {
+            .achievement-stats {
+                gap: 1rem;
+            }
+
+            .stat-badge {
+                padding: 0.75rem 1.5rem;
+                min-width: 100px;
+            }
+
+            .stat-number {
+                font-size: 1.5rem;
+            }
+
+            .achievement-categories {
+                gap: 0.5rem;
+            }
+
+            .category-filter {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+
+            .achievements-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .achievement-card {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Settings Section Styles */
+        .settings-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .settings-header h1 {
+            font-size: 2.5rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .settings-header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        .settings-card {
+            background: rgba(26, 26, 46, 0.4);
+            border: var(--border-glow);
+            border-radius: 15px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .settings-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--neon-cyan);
+        }
+
+        .settings-card h2 {
+            color: var(--neon-cyan);
+            margin-bottom: 2rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .setting-item {
+            margin-bottom: 2rem;
+        }
+
+        .setting-item label {
+            display: block;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .setting-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            line-height: 1.4;
+        }
+
+        /* Form Elements */
+        .setting-select,
+        .setting-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(16, 16, 30, 0.6);
+            border: var(--border-glow);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .setting-select:focus,
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+        }
+
+        .setting-select option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* Custom Checkbox */
+        .setting-checkbox {
+            display: flex !important;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            margin-bottom: 0 !important;
+        }
+
+        .setting-checkbox input[type="checkbox"] {
+            display: none;
+        }
+
+        .checkmark {
+            width: 20px;
+            height: 20px;
+            background: rgba(16, 16, 30, 0.6);
+            border: var(--border-glow);
+            border-radius: 4px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .setting-checkbox input[type="checkbox"]:checked + .checkmark {
+            background: var(--gradient-primary);
+            border-color: var(--neon-cyan);
+        }
+
+        .setting-checkbox input[type="checkbox"]:checked + .checkmark::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* Slider */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .setting-slider {
+            flex: 1;
+            height: 6px;
+            background: rgba(113, 113, 122, 0.3);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .setting-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+
+        .setting-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+        }
+
+        .slider-value {
+            color: var(--neon-gold);
+            font-weight: 600;
+            min-width: 50px;
+            text-align: right;
+        }
+
+        /* Danger Button */
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            border: 1px solid #dc2626;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #b91c1c, #dc2626);
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.4);
+        }
+
+        /* About Section */
+        .about-info {
+            text-align: center;
+        }
+
+        .app-logo {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .about-info h3 {
+            color: var(--text-primary);
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .version {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .stats-summary {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .stats-summary .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stats-summary .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--neon-gold);
+            margin-bottom: 0.25rem;
+        }
+
+        .stats-summary .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .credits {
+            border-top: 1px solid rgba(139, 92, 246, 0.2);
+            padding-top: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .credits p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .copyright {
+            font-size: 0.8rem !important;
+            opacity: 0.7;
+        }
+
+        /* Mobile Responsive for Settings */
+        @media (max-width: 768px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .settings-card {
+                padding: 1.5rem;
+            }
+
+            .stats-summary {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .slider-container {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.5rem;
+            }
+
+            .slider-value {
+                text-align: center;
+            }
+        }
+
+        /* Notification System */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+
+        .notification {
+            background: rgba(26, 26, 46, 0.95);
+            border: var(--border-glow);
+            border-radius: 10px;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-glow);
+            backdrop-filter: blur(10px);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .notification.success {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .notification.error {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .notification.warning {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .notification-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-message {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .notification-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--neon-purple);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tooltip System */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip::before {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(16, 16, 30, 0.95);
+            color: var(--text-primary);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(1px);
+            border: 5px solid transparent;
+            border-top-color: rgba(16, 16, 30, 0.95);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .tooltip:hover::before,
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+
+        /* Enhanced Button Animations */
+        .btn {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(0);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            transition: transform 0.1s;
+        }
+
+        /* Ripple Effect */
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0);
+            animation: ripple-animation 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple-animation {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Enhanced Card Hover Effects */
+        .card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 
+                var(--shadow-hover),
+                0 20px 40px rgba(139, 92, 246, 0.2);
+        }
+
+        /* Habit Card Enhanced Animations */
+        .habit-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .habit-card:hover {
+            transform: translateY(-5px) rotateX(5deg);
+            box-shadow: 
+                0 15px 35px rgba(139, 92, 246, 0.3),
+                0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .habit-card.completed {
+            animation: completionPulse 0.6s ease-out;
+        }
+
+        @keyframes completionPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(16, 185, 129, 0.6); }
+            100% { transform: scale(1); }
+        }
+
+        /* Progress Bar Animations */
+        .progress-bar {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        /* Achievement Badge Glow */
+        .achievement-badge.unlocked {
+            animation: achievementGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes achievementGlow {
+            0% { 
+                box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+                transform: scale(1);
+            }
+            100% { 
+                box-shadow: 0 0 30px rgba(139, 92, 246, 0.8);
+                transform: scale(1.02);
+            }
+        }
+
+        /* Floating Animation for Icons */
+        .floating-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Stagger Animation for Lists */
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: staggerIn 0.6s ease-out forwards;
+        }
+
+        .stagger-item:nth-child(1) { animation-delay: 0.1s; }
+        .stagger-item:nth-child(2) { animation-delay: 0.2s; }
+        .stagger-item:nth-child(3) { animation-delay: 0.3s; }
+        .stagger-item:nth-child(4) { animation-delay: 0.4s; }
+        .stagger-item:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes staggerIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Enhanced Modal Animations */
+        .modal {
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .modal-content {
+            transform: scale(0.8) translateY(50px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .modal.show .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Loading States */
+        .loading {
+            position: relative;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--neon-purple);
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-container">
+            <div class="logo">🌱 HabitGrow</div>
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-section="dashboard">Dashboard</button>
+                <button class="nav-tab" data-section="habits">Habits</button>
+                <button class="nav-tab" data-section="progress">Progress</button>
+                <button class="nav-tab" data-section="achievements">Achievements</button>
+                <button class="nav-tab" data-section="settings">Settings</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active">
+            <div class="grid grid-2">
+                <!-- Realm Status Card -->
+                <div class="card">
+                    <h2 style="margin-bottom: 1rem; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        🏰 Current Realm
+                    </h2>
+                    <div id="current-realm" style="font-size: 3rem; text-align: center; margin: 1rem 0;">🗿</div>
+                    <div id="realm-name" style="text-align: center; font-size: 1.2rem; color: var(--neon-cyan);">Stone Age Wanderer</div>
+                    <div id="realm-level" style="text-align: center; color: var(--text-secondary); margin-top: 0.5rem;">Level 1 / 20</div>
+                </div>
+
+                <!-- XP Progress Card -->
+                <div class="card">
+                    <h2 style="margin-bottom: 1rem; background: var(--gradient-secondary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        ⚡ Experience Points
+                    </h2>
+                    <div style="position: relative; margin: 2rem 0;">
+                        <div style="background: rgba(139, 92, 246, 0.2); height: 20px; border-radius: 10px; overflow: hidden;">
+                            <div id="xp-bar" style="background: var(--gradient-primary); height: 100%; width: 0%; border-radius: 10px; transition: width 1s ease; box-shadow: 0 0 10px var(--neon-purple);"></div>
+                        </div>
+                        <div id="xp-text" style="text-align: center; margin-top: 1rem; color: var(--text-secondary);">0 / 100 XP</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <span id="total-xp" style="font-size: 2rem; color: var(--neon-gold);">0</span>
+                        <span style="color: var(--text-secondary);"> Total XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-4" style="margin-top: 2rem;">
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2rem; color: var(--neon-cyan);" id="active-habits">0</div>
+                    <div style="color: var(--text-secondary);">Active Habits</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2rem; color: var(--neon-pink);" id="current-streak">0</div>
+                    <div style="color: var(--text-secondary);">Best Streak</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2rem; color: var(--neon-gold);" id="achievements-count">0</div>
+                    <div style="color: var(--text-secondary);">Achievements</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 2rem; color: var(--neon-purple);" id="penalties-count">0</div>
+                    <div style="color: var(--text-secondary);">Penalties</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Habits Section -->
+        <section id="habits" class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h1 style="background: var(--gradient-primary); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">🎯 Battle Habits</h1>
+                <button class="btn btn-primary" onclick="showAddHabitModal()">⚔️ Add New Quest</button>
+            </div>
+
+            <!-- Habit Cards Container -->
+            <div id="habits-container" class="grid grid-2">
+                <!-- Habits will be dynamically inserted here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-habits" style="text-align: center; padding: 4rem; color: var(--text-secondary); display: none;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">⚔️</div>
+                <h3>No Active Quests</h3>
+                <p>Start your conquest by adding your first habit quest!</p>
+                <button class="btn btn-primary" onclick="showAddHabitModal()" style="margin-top: 1rem;">Begin Your Journey</button>
+            </div>
+        </section>
+
+        <!-- Add Habit Modal -->
+        <div id="add-habit-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 style="background: var(--gradient-primary); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">⚔️ Create New Quest</h2>
+                    <button class="modal-close" onclick="hideAddHabitModal()">&times;</button>
+                </div>
+                <form onsubmit="addHabit(event)">
+                    <div class="form-group">
+                        <label class="form-label">Quest Name</label>
+                        <input type="text" id="habit-name" class="form-input" placeholder="e.g., Drink 8 glasses of water" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quest Type</label>
+                        <select id="habit-priority" class="form-select" required>
+                            <option value="">Choose quest type...</option>
+                            <option value="daily">⚡ Daily Quest (10 XP)</option>
+                            <option value="weekly">🔥 Weekly Quest (50 XP)</option>
+                            <option value="monthly">👑 Monthly Quest (200 XP)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quest Category</label>
+                        <select id="habit-category" class="form-select" required>
+                            <option value="">Choose category...</option>
+                            <option value="health">💪 Health & Fitness</option>
+                            <option value="mind">🧠 Mental Growth</option>
+                            <option value="skill">⚡ Skill Building</option>
+                            <option value="social">👥 Social Connection</option>
+                            <option value="creative">🎨 Creative Expression</option>
+                            <option value="spiritual">🧘 Spiritual Practice</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="hideAddHabitModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary">🌟 Create Quest</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Penalty Modal -->
+        <div id="penalty-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 style="background: var(--gradient-secondary); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">⚠️ Quest Failed!</h2>
+                </div>
+                <div style="text-align: center; margin: 2rem 0;">
+                    <div style="font-size: 4rem; margin-bottom: 1rem;">💀</div>
+                    <p style="color: var(--text-secondary); margin-bottom: 2rem;">Your streak has been broken. Choose your penalty to continue your journey:</p>
+                    <div id="penalty-wheel" style="font-size: 3rem; margin: 2rem 0; animation: spin 2s linear;">🎯</div>
+                    <div id="penalty-text" style="font-size: 1.2rem; color: var(--neon-pink); margin: 1rem 0;"></div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" onclick="acceptPenalty()">Accept Challenge</button>
+                    <button class="btn btn-secondary" onclick="hidePenaltyModal()">Skip (Lose 50 XP)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Section -->
+        <section id="progress" class="section">
+            <div class="progress-header">
+                <h1>📊 Realm Progress</h1>
+                <p>Track your journey through the realms</p>
+            </div>
+
+            <!-- Realm Progression Map -->
+            <div class="realm-map">
+                <h2>🗺️ Realm Journey</h2>
+                <div class="realm-path">
+                    <div class="realm-node completed" data-level="1">
+                        <div class="realm-icon">🏕️</div>
+                        <div class="realm-name">Stone Age</div>
+                        <div class="realm-level">Level 1</div>
+                    </div>
+                    <div class="realm-connector"></div>
+                    <div class="realm-node current" data-level="2">
+                        <div class="realm-icon">🏘️</div>
+                        <div class="realm-name">Bronze Village</div>
+                        <div class="realm-level">Level 2</div>
+                    </div>
+                    <div class="realm-connector"></div>
+                    <div class="realm-node locked" data-level="3">
+                        <div class="realm-icon">🏛️</div>
+                        <div class="realm-name">Iron Kingdom</div>
+                        <div class="realm-level">Level 3</div>
+                    </div>
+                    <div class="realm-connector"></div>
+                    <div class="realm-node locked" data-level="4">
+                        <div class="realm-icon">🏰</div>
+                        <div class="realm-name">Medieval Empire</div>
+                        <div class="realm-level">Level 4</div>
+                    </div>
+                    <div class="realm-connector"></div>
+                    <div class="realm-node locked" data-level="5">
+                        <div class="realm-icon">🌌</div>
+                        <div class="realm-name">Cosmic Realm</div>
+                        <div class="realm-level">Level 5+</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Stats Grid -->
+            <div class="progress-stats-grid">
+                <!-- XP Progress Chart -->
+                <div class="progress-card">
+                    <h3>⚡ XP Progress</h3>
+                    <div class="xp-chart">
+                        <canvas id="xpChart" width="300" height="200"></canvas>
+                    </div>
+                    <div class="xp-details">
+                        <div class="stat-item">
+                            <span class="stat-label">Total XP:</span>
+                            <span class="stat-value" id="totalXP">1,250</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">This Week:</span>
+                            <span class="stat-value" id="weeklyXP">180</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Daily Average:</span>
+                            <span class="stat-value" id="dailyAvgXP">25.7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Streak Analysis -->
+                <div class="progress-card">
+                    <h3>🔥 Streak Analysis</h3>
+                    <div class="streak-chart">
+                        <canvas id="streakChart" width="300" height="200"></canvas>
+                    </div>
+                    <div class="streak-details">
+                        <div class="stat-item">
+                            <span class="stat-label">Current Streak:</span>
+                            <span class="stat-value" id="currentStreak">7 days</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Best Streak:</span>
+                            <span class="stat-value" id="bestStreak">23 days</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Streak Rate:</span>
+                            <span class="stat-value" id="streakRate">78%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Habit Completion Heatmap -->
+                <div class="progress-card full-width">
+                    <h3>📅 Habit Completion Heatmap</h3>
+                    <div class="heatmap-container">
+                        <div class="heatmap-months">
+                            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span>
+                            <span>May</span><span>Jun</span><span>Jul</span><span>Aug</span>
+                            <span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                        </div>
+                        <div class="heatmap-grid" id="heatmapGrid">
+                            <!-- Generated by JavaScript -->
+                        </div>
+                        <div class="heatmap-legend">
+                            <span>Less</span>
+                            <div class="legend-colors">
+                                <div class="legend-color" data-level="0"></div>
+                                <div class="legend-color" data-level="1"></div>
+                                <div class="legend-color" data-level="2"></div>
+                                <div class="legend-color" data-level="3"></div>
+                                <div class="legend-color" data-level="4"></div>
+                            </div>
+                            <span>More</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Performance -->
+                <div class="progress-card">
+                    <h3>📈 Weekly Performance</h3>
+                    <div class="weekly-chart">
+                        <div class="week-day" data-day="Mon">
+                            <div class="day-label">M</div>
+                            <div class="day-bar" style="height: 80%"></div>
+                            <div class="day-value">4/5</div>
+                        </div>
+                        <div class="week-day" data-day="Tue">
+                            <div class="day-label">T</div>
+                            <div class="day-bar" style="height: 100%"></div>
+                            <div class="day-value">5/5</div>
+                        </div>
+                        <div class="week-day" data-day="Wed">
+                            <div class="day-label">W</div>
+                            <div class="day-bar" style="height: 60%"></div>
+                            <div class="day-value">3/5</div>
+                        </div>
+                        <div class="week-day" data-day="Thu">
+                            <div class="day-label">T</div>
+                            <div class="day-bar" style="height: 100%"></div>
+                            <div class="day-value">5/5</div>
+                        </div>
+                        <div class="week-day" data-day="Fri">
+                            <div class="day-label">F</div>
+                            <div class="day-bar" style="height: 80%"></div>
+                            <div class="day-value">4/5</div>
+                        </div>
+                        <div class="week-day" data-day="Sat">
+                            <div class="day-label">S</div>
+                            <div class="day-bar" style="height: 40%"></div>
+                            <div class="day-value">2/5</div>
+                        </div>
+                        <div class="week-day" data-day="Sun">
+                            <div class="day-label">S</div>
+                            <div class="day-bar" style="height: 90%"></div>
+                            <div class="day-value">4/5</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Habit Categories Performance -->
+                <div class="progress-card">
+                    <h3>🎯 Category Performance</h3>
+                    <div class="category-performance">
+                        <div class="category-item">
+                            <div class="category-info">
+                                <span class="category-name">💪 Health</span>
+                                <span class="category-percentage">85%</span>
+                            </div>
+                            <div class="category-bar">
+                                <div class="category-fill" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        <div class="category-item">
+                            <div class="category-info">
+                                <span class="category-name">🧠 Learning</span>
+                                <span class="category-percentage">72%</span>
+                            </div>
+                            <div class="category-bar">
+                                <div class="category-fill" style="width: 72%"></div>
+                            </div>
+                        </div>
+                        <div class="category-item">
+                            <div class="category-info">
+                                <span class="category-name">💼 Work</span>
+                                <span class="category-percentage">90%</span>
+                            </div>
+                            <div class="category-bar">
+                                <div class="category-fill" style="width: 90%"></div>
+                            </div>
+                        </div>
+                        <div class="category-item">
+                            <div class="category-info">
+                                <span class="category-name">🎨 Creative</span>
+                                <span class="category-percentage">65%</span>
+                            </div>
+                            <div class="category-bar">
+                                <div class="category-fill" style="width: 65%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Achievements Section -->
+        <section id="achievements" class="section">
+            <div class="achievements-header">
+                <h1>🏆 Achievements</h1>
+                <p>Unlock badges and rewards on your journey</p>
+                <div class="achievement-stats">
+                    <div class="stat-badge">
+                        <span class="stat-number" id="unlockedCount">12</span>
+                        <span class="stat-label">Unlocked</span>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-number" id="totalAchievements">25</span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-number" id="achievementXP">2,400</span>
+                        <span class="stat-label">Bonus XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievement Categories -->
+            <div class="achievement-categories">
+                <button class="category-filter active" data-category="all">All</button>
+                <button class="category-filter" data-category="streak">🔥 Streaks</button>
+                <button class="category-filter" data-category="xp">⚡ XP Milestones</button>
+                <button class="category-filter" data-category="habits">📋 Habits</button>
+                <button class="category-filter" data-category="special">✨ Special</button>
+            </div>
+
+            <!-- Achievements Grid -->
+            <div class="achievements-grid" id="achievementsGrid">
+                <!-- Streak Achievements -->
+                <div class="achievement-card unlocked" data-category="streak">
+                    <div class="achievement-icon">🔥</div>
+                    <div class="achievement-info">
+                        <h3>First Flame</h3>
+                        <p>Complete your first 3-day streak</p>
+                        <div class="achievement-reward">+50 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card unlocked" data-category="streak">
+                    <div class="achievement-icon">🔥</div>
+                    <div class="achievement-info">
+                        <h3>Week Warrior</h3>
+                        <p>Maintain a 7-day streak</p>
+                        <div class="achievement-reward">+100 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card locked" data-category="streak">
+                    <div class="achievement-icon">🔥</div>
+                    <div class="achievement-info">
+                        <h3>Month Master</h3>
+                        <p>Achieve a 30-day streak</p>
+                        <div class="achievement-reward">+500 XP</div>
+                    </div>
+                    <div class="achievement-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 23%"></div>
+                        </div>
+                        <span class="progress-text">7/30 days</span>
+                    </div>
+                </div>
+
+                <!-- XP Achievements -->
+                <div class="achievement-card unlocked" data-category="xp">
+                    <div class="achievement-icon">⚡</div>
+                    <div class="achievement-info">
+                        <h3>Power Starter</h3>
+                        <p>Earn your first 100 XP</p>
+                        <div class="achievement-reward">+25 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card unlocked" data-category="xp">
+                    <div class="achievement-icon">⚡</div>
+                    <div class="achievement-info">
+                        <h3>XP Collector</h3>
+                        <p>Accumulate 1,000 XP</p>
+                        <div class="achievement-reward">+100 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card locked" data-category="xp">
+                    <div class="achievement-icon">⚡</div>
+                    <div class="achievement-info">
+                        <h3>XP Master</h3>
+                        <p>Reach 10,000 XP</p>
+                        <div class="achievement-reward">+1,000 XP</div>
+                    </div>
+                    <div class="achievement-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 12%"></div>
+                        </div>
+                        <span class="progress-text">1,250/10,000 XP</span>
+                    </div>
+                </div>
+
+                <!-- Habit Achievements -->
+                <div class="achievement-card unlocked" data-category="habits">
+                    <div class="achievement-icon">📋</div>
+                    <div class="achievement-info">
+                        <h3>Quest Beginner</h3>
+                        <p>Create your first habit</p>
+                        <div class="achievement-reward">+25 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card unlocked" data-category="habits">
+                    <div class="achievement-icon">📋</div>
+                    <div class="achievement-info">
+                        <h3>Habit Builder</h3>
+                        <p>Complete 50 habit tasks</p>
+                        <div class="achievement-reward">+200 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card locked" data-category="habits">
+                    <div class="achievement-icon">📋</div>
+                    <div class="achievement-info">
+                        <h3>Consistency King</h3>
+                        <p>Complete 500 habit tasks</p>
+                        <div class="achievement-reward">+1,500 XP</div>
+                    </div>
+                    <div class="achievement-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 10%"></div>
+                        </div>
+                        <span class="progress-text">52/500 tasks</span>
+                    </div>
+                </div>
+
+                <!-- Special Achievements -->
+                <div class="achievement-card unlocked" data-category="special">
+                    <div class="achievement-icon">✨</div>
+                    <div class="achievement-info">
+                        <h3>Early Adopter</h3>
+                        <p>Join the Realm Conqueror</p>
+                        <div class="achievement-reward">+100 XP</div>
+                    </div>
+                    <div class="achievement-badge">✓</div>
+                </div>
+
+                <div class="achievement-card locked" data-category="special">
+                    <div class="achievement-icon">🌟</div>
+                    <div class="achievement-info">
+                        <h3>Perfect Week</h3>
+                        <p>Complete all habits for 7 days</p>
+                        <div class="achievement-reward">+300 XP</div>
+                    </div>
+                    <div class="achievement-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 57%"></div>
+                        </div>
+                        <span class="progress-text">4/7 days</span>
+                    </div>
+                </div>
+
+                <div class="achievement-card locked" data-category="special">
+                    <div class="achievement-icon">👑</div>
+                    <div class="achievement-info">
+                        <h3>Realm Conqueror</h3>
+                        <p>Reach the highest realm</p>
+                        <div class="achievement-reward">+5,000 XP</div>
+                    </div>
+                    <div class="achievement-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 10%"></div>
+                        </div>
+                        <span class="progress-text">Level 2/20</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Achievements -->
+            <div class="recent-achievements">
+                <h2>🎉 Recent Unlocks</h2>
+                <div class="recent-list">
+                    <div class="recent-item">
+                        <div class="recent-icon">🔥</div>
+                        <div class="recent-info">
+                            <span class="recent-name">Week Warrior</span>
+                            <span class="recent-time">2 days ago</span>
+                        </div>
+                        <div class="recent-xp">+100 XP</div>
+                    </div>
+                    <div class="recent-item">
+                        <div class="recent-icon">⚡</div>
+                        <div class="recent-info">
+                            <span class="recent-name">XP Collector</span>
+                            <span class="recent-time">5 days ago</span>
+                        </div>
+                        <div class="recent-xp">+100 XP</div>
+                    </div>
+                    <div class="recent-item">
+                        <div class="recent-icon">📋</div>
+                        <div class="recent-info">
+                            <span class="recent-name">Habit Builder</span>
+                            <span class="recent-time">1 week ago</span>
+                        </div>
+                        <div class="recent-xp">+200 XP</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings" class="section">
+            <div class="settings-header">
+                <h1>⚙️ Settings</h1>
+                <p>Customize your Realm Conqueror experience</p>
+            </div>
+
+            <div class="settings-grid">
+                <!-- Game Settings -->
+                <div class="settings-card">
+                    <h2>🎮 Game Settings</h2>
+                    
+                    <div class="setting-item">
+                        <label for="difficulty">Difficulty Level</label>
+                        <select id="difficulty" class="setting-select">
+                            <option value="casual">Casual Explorer</option>
+                            <option value="normal" selected>Realm Warrior</option>
+                            <option value="hardcore">Legendary Conqueror</option>
+                        </select>
+                        <p class="setting-description">Affects XP requirements and streak penalties</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label for="xpMultiplier">XP Multiplier</label>
+                        <div class="slider-container">
+                            <input type="range" id="xpMultiplier" class="setting-slider" min="0.5" max="2" step="0.1" value="1">
+                            <span class="slider-value">1.0x</span>
+                        </div>
+                        <p class="setting-description">Adjust XP gain rate (0.5x - 2.0x)</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enablePenalties" checked>
+                            <span class="checkmark"></span>
+                            Enable Penalty Challenges
+                        </label>
+                        <p class="setting-description">Show penalty challenges when streaks are broken</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableLevelUpAnimations" checked>
+                            <span class="checkmark"></span>
+                            Level-up Animations
+                        </label>
+                        <p class="setting-description">Show confetti and animations when leveling up</p>
+                    </div>
+                </div>
+
+                <!-- Notification Settings -->
+                <div class="settings-card">
+                    <h2>🔔 Notifications</h2>
+                    
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableNotifications" checked>
+                            <span class="checkmark"></span>
+                            Browser Notifications
+                        </label>
+                        <p class="setting-description">Get reminded about your daily habits</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label for="reminderTime">Daily Reminder Time</label>
+                        <input type="time" id="reminderTime" class="setting-input" value="09:00">
+                        <p class="setting-description">When to send daily habit reminders</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableStreakWarnings" checked>
+                            <span class="checkmark"></span>
+                            Streak Break Warnings
+                        </label>
+                        <p class="setting-description">Get notified before losing streaks</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableAchievementNotifications" checked>
+                            <span class="checkmark"></span>
+                            Achievement Unlocks
+                        </label>
+                        <p class="setting-description">Show notifications when unlocking achievements</p>
+                    </div>
+                </div>
+
+                <!-- Appearance Settings -->
+                <div class="settings-card">
+                    <h2>🎨 Appearance</h2>
+                    
+                    <div class="setting-item">
+                        <label for="theme">Theme</label>
+                        <select id="theme" class="setting-select">
+                            <option value="cosmic-neon" selected>Cosmic Neon</option>
+                            <option value="forest-realm">Forest Realm</option>
+                            <option value="ocean-depths">Ocean Depths</option>
+                            <option value="desert-sands">Desert Sands</option>
+                        </select>
+                        <p class="setting-description">Choose your visual theme</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableAnimations" checked>
+                            <span class="checkmark"></span>
+                            Enable Animations
+                        </label>
+                        <p class="setting-description">Show smooth transitions and effects</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableParticles" checked>
+                            <span class="checkmark"></span>
+                            Particle Effects
+                        </label>
+                        <p class="setting-description">Show background particle animations</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label for="fontSize">Font Size</label>
+                        <div class="slider-container">
+                            <input type="range" id="fontSize" class="setting-slider" min="12" max="20" step="1" value="16">
+                            <span class="slider-value">16px</span>
+                        </div>
+                        <p class="setting-description">Adjust text size for better readability</p>
+                    </div>
+                </div>
+
+                <!-- Data & Privacy -->
+                <div class="settings-card">
+                    <h2>🔒 Data & Privacy</h2>
+                    
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableLocalStorage" checked>
+                            <span class="checkmark"></span>
+                            Local Data Storage
+                        </label>
+                        <p class="setting-description">Save progress locally in your browser</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableAnalytics">
+                            <span class="checkmark"></span>
+                            Anonymous Analytics
+                        </label>
+                        <p class="setting-description">Help improve the app with usage data</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <button class="btn btn-secondary" onclick="exportData()">
+                            📤 Export Data
+                        </button>
+                        <p class="setting-description">Download your habit data as JSON</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <button class="btn btn-secondary" onclick="importData()">
+                            📥 Import Data
+                        </button>
+                        <p class="setting-description">Restore data from a backup file</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <button class="btn btn-danger" onclick="resetAllData()">
+                            🗑️ Reset All Data
+                        </button>
+                        <p class="setting-description">Clear all progress and start fresh</p>
+                    </div>
+                </div>
+
+                <!-- Advanced Settings -->
+                <div class="settings-card">
+                    <h2>🔧 Advanced</h2>
+                    
+                    <div class="setting-item">
+                        <label for="autoSaveInterval">Auto-save Interval</label>
+                        <select id="autoSaveInterval" class="setting-select">
+                            <option value="30">30 seconds</option>
+                            <option value="60" selected>1 minute</option>
+                            <option value="300">5 minutes</option>
+                            <option value="600">10 minutes</option>
+                        </select>
+                        <p class="setting-description">How often to save progress automatically</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableDebugMode">
+                            <span class="checkmark"></span>
+                            Debug Mode
+                        </label>
+                        <p class="setting-description">Show console logs and debug information</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="setting-checkbox">
+                            <input type="checkbox" id="enableOfflineMode" checked>
+                            <span class="checkmark"></span>
+                            Offline Mode
+                        </label>
+                        <p class="setting-description">Enable full offline functionality</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <button class="btn btn-primary" onclick="clearCache()">
+                            🧹 Clear Cache
+                        </button>
+                        <p class="setting-description">Clear cached data and refresh the app</p>
+                    </div>
+                </div>
+
+                <!-- About Section -->
+                <div class="settings-card">
+                    <h2>ℹ️ About</h2>
+                    
+                    <div class="about-info">
+                        <div class="app-logo">⚔️</div>
+                        <h3>Realm Conqueror</h3>
+                        <p class="version">Version 1.0.0</p>
+                        <p class="description">
+                            A gamified habit tracker that transforms your daily routines into an epic quest 
+                            through mystical realms. Build streaks, earn XP, unlock achievements, and conquer 
+                            20 challenging levels on your journey to becoming an Eternal Conqueror.
+                        </p>
+                        
+                        <div class="stats-summary">
+                            <div class="stat">
+                                <span class="stat-number" id="totalHabitsCreated">0</span>
+                                <span class="stat-label">Habits Created</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number" id="totalDaysActive">0</span>
+                                <span class="stat-label">Days Active</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number" id="totalXPEarned">0</span>
+                                <span class="stat-label">Total XP</span>
+                            </div>
+                        </div>
+
+                        <div class="credits">
+                            <p>Built with ❤️ for habit formation and personal growth</p>
+                            <p class="copyright">© 2024 Realm Conqueror. All rights reserved.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Notification Container -->
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <script>
+        // Plant Growth System - 10 Natural Stages
+        const PLANT_STAGES = [
+            { level: 1, name: "Seed", icon: "🌰", xpRequired: 0, streakRequired: 0, description: "A tiny seed full of potential" },
+            { level: 2, name: "Sprout", icon: "🌱", xpRequired: 100, streakRequired: 3, description: "First signs of life emerging" },
+            { level: 3, name: "Seedling", icon: "🌿", xpRequired: 300, streakRequired: 7, description: "Young leaves reaching for light" },
+            { level: 4, name: "Young Plant", icon: "🪴", xpRequired: 600, streakRequired: 14, description: "Growing stronger each day" },
+            { level: 5, name: "Mature Plant", icon: "🌾", xpRequired: 1200, streakRequired: 30, description: "Established and thriving" },
+            { level: 6, name: "Flowering", icon: "🌸", xpRequired: 2000, streakRequired: 60, description: "Beautiful blooms appearing" },
+            { level: 7, name: "Fruit Bearer", icon: "🍎", xpRequired: 3500, streakRequired: 90, description: "Producing sweet rewards" },
+            { level: 8, name: "Strong Tree", icon: "🌳", xpRequired: 6000, streakRequired: 150, description: "Tall and resilient" },
+            { level: 9, name: "Ancient Tree", icon: "🌲", xpRequired: 10000, streakRequired: 250, description: "Wisdom of many seasons" },
+            { level: 10, name: "Life Tree", icon: "🌴", xpRequired: 20000, streakRequired: 365, description: "A beacon of growth and life" }
+        ];
+
+        // Skip Token System
+        const SKIP_TOKEN_CONFIG = {
+            maxTokens: 3,
+            earnRate: 7, // Earn 1 token every 7 days of consistent habits
+            penaltyExemption: true // Skip tokens prevent penalties
+        };
+
+        // Game State
+        let gameState = {
+            player: {
+                xp: 0,
+                level: 1,
+                achievements: [],
+                penalties: 0,
+                currentStreak: 0,
+                bestStreak: 0,
+                skipTokens: 3,
+                mood: 'neutral',
+                plantStage: 1
+            },
+            habits: [],
+            unlockedAchievements: []
+        };
+
+        // Load game state from localStorage with error handling
+        function loadGameState() {
+            try {
+                const saved = localStorage.getItem('habitGrow');
+                if (saved) {
+                    const parsedState = JSON.parse(saved);
+                    // Validate the loaded state structure
+                    if (parsedState && typeof parsedState === 'object') {
+                        gameState = { ...gameState, ...parsedState };
+                        
+                        // Ensure required properties exist
+                        if (!gameState.player) gameState.player = { xp: 0, level: 1, achievements: [], penalties: 0, currentStreak: 0, bestStreak: 0, skipTokens: 3, mood: 'neutral', plantStage: 1 };
+                        if (!gameState.habits) gameState.habits = [];
+                        if (!gameState.unlockedAchievements) gameState.unlockedAchievements = [];
+                    }
+                }
+            } catch (error) {
+                console.warn('⚠️ Failed to load game state, using defaults:', error);
+                // Reset to default state if corrupted
+                gameState = {
+                    player: { xp: 0, level: 1, achievements: [], penalties: 0, currentStreak: 0, bestStreak: 0, skipTokens: 3, mood: 'neutral', plantStage: 1 },
+                    habits: [],
+                    unlockedAchievements: [],
+                    createdAt: new Date().toISOString()
+                };
+            }
+        }
+
+        // Save game state to localStorage with error handling
+        function saveGameState() {
+            try {
+                localStorage.setItem('habitGrow', JSON.stringify(gameState));
+            } catch (error) {
+                console.error('❌ Failed to save game state:', error);
+                // Show user-friendly error message
+                showNotification('Failed to save progress. Please check your storage space.', 'error');
+            }
+        }
+
+        // Get current plant stage based on XP and streak
+        function getCurrentPlantStage() {
+            const { xp, bestStreak } = gameState.player;
+            let currentStage = PLANT_STAGES[0];
+            
+            for (let stage of PLANT_STAGES) {
+                if (xp >= stage.xpRequired && bestStreak >= stage.streakRequired) {
+                    currentStage = stage;
+                } else {
+                    break;
+                }
+            }
+            
+            return currentStage;
+        }
+
+        // Skip Token System Functions
+        function useSkipToken() {
+            if (gameState.player.skipTokens > 0) {
+                gameState.player.skipTokens--;
+                showNotification('Skip token used! Your streak is protected.', 'success', 'Token Used');
+                saveGameState();
+                updateDashboard();
+                return true;
+            } else {
+                showNotification('No skip tokens available. Complete habits to earn more!', 'warning', 'No Tokens');
+                return false;
+            }
+        }
+
+        function earnSkipToken() {
+            if (gameState.player.skipTokens < SKIP_TOKEN_CONFIG.maxTokens) {
+                gameState.player.skipTokens++;
+                showNotification('Skip token earned! Keep up the great work!', 'success', 'Token Earned');
+            }
+        }
+
+        // Mood-based theme system
+        function setMood(mood) {
+            gameState.player.mood = mood;
+            document.documentElement.setAttribute('data-mood', mood);
+            saveGameState();
+            
+            const moodMessages = {
+                happy: 'Feeling bright and energetic! 🌞',
+                focused: 'In the zone and ready to grow! 🎯',
+                calm: 'Peaceful and centered. 🧘‍♀️',
+                neutral: 'Balanced and ready for anything. ⚖️'
+            };
+            
+            showNotification(moodMessages[mood] || moodMessages.neutral, 'info', 'Mood Updated');
+        }
+
+        // Update dashboard display
+        function updateDashboard() {
+            const currentStage = getCurrentPlantStage();
+            const nextStage = PLANT_STAGES[currentStage.level] || PLANT_STAGES[PLANT_STAGES.length - 1];
+            
+            // Update plant display
+            document.getElementById('current-realm').textContent = currentStage.icon;
+            document.getElementById('realm-name').textContent = currentStage.name;
+            document.getElementById('realm-level').textContent = `Level ${currentStage.level} / 10`;
+            
+            // Update XP bar
+            const xpProgress = currentStage.level === 10 ? 100 : 
+                ((gameState.player.xp - currentStage.xpRequired) / (nextStage.xpRequired - currentStage.xpRequired)) * 100;
+            
+            document.getElementById('xp-bar').style.width = `${Math.min(xpProgress, 100)}%`;
+            document.getElementById('xp-text').textContent = currentStage.level === 10 ? 
+                'MAX LEVEL REACHED!' : 
+                `${gameState.player.xp} / ${nextStage.xpRequired} XP`;
+            
+            document.getElementById('total-xp').textContent = gameState.player.xp.toLocaleString();
+            
+            // Update stats
+            document.getElementById('active-habits').textContent = gameState.habits.length;
+            document.getElementById('current-streak').textContent = gameState.player.bestStreak;
+            document.getElementById('achievements-count').textContent = gameState.player.achievements.length;
+            document.getElementById('penalties-count').textContent = gameState.player.penalties;
+        }
+
+        // Navigation system
+        function initNavigation() {
+            const navTabs = document.querySelectorAll('.nav-tab');
+            const sections = document.querySelectorAll('.section');
+            
+            navTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetSection = tab.dataset.section;
+                    
+                    // Update active tab
+                    navTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Update active section
+                    sections.forEach(s => s.classList.remove('active'));
+                    document.getElementById(targetSection).classList.add('active');
+                });
+            });
+        }
+
+        // Penalty System
+        const PENALTIES = [
+            "Do 20 push-ups right now! 💪",
+            "Drink a full glass of water 💧",
+            "Take 10 deep breaths and meditate for 2 minutes 🧘",
+            "Do 30 jumping jacks ⚡",
+            "Write down 3 things you're grateful for 📝",
+            "Clean your workspace for 5 minutes 🧹",
+            "Do a 2-minute plank 🏋️",
+            "Call or text someone you care about 📱",
+            "Do 25 squats 🏃",
+            "Read one page of a book 📚",
+            "Organize one drawer or shelf 📦",
+            "Do 15 burpees 🔥",
+            "Practice a skill for 10 minutes 🎯",
+            "Take a cold shower ❄️",
+            "Do yoga stretches for 5 minutes 🧘‍♀️"
+        ];
+
+        let currentPenalty = "";
+
+        // Habit Management Functions
+        function showAddHabitModal() {
+            document.getElementById('add-habit-modal').classList.add('show');
+        }
+
+        function hideAddHabitModal() {
+            document.getElementById('add-habit-modal').classList.remove('show');
+            document.getElementById('habit-name').value = '';
+            document.getElementById('habit-priority').value = '';
+            document.getElementById('habit-category').value = '';
+        }
+
+        function addHabit(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('habit-name').value;
+            const priority = document.getElementById('habit-priority').value;
+            const category = document.getElementById('habit-category').value;
+            
+            const xpValues = { daily: 10, weekly: 50, monthly: 200 };
+            
+            const newHabit = {
+                id: Date.now(),
+                name: name,
+                priority: priority,
+                category: category,
+                xp: xpValues[priority],
+                streak: 0,
+                bestStreak: 0,
+                completedToday: false,
+                lastCompleted: null,
+                createdAt: new Date().toISOString()
+            };
+            
+            gameState.habits.push(newHabit);
+            saveGameState();
+            renderHabits();
+            updateDashboard();
+            hideAddHabitModal();
+            
+            // Level up animation if needed
+            checkLevelUp();
+        }
+
+        function toggleHabit(habitId) {
+            const habit = gameState.habits.find(h => h.id === habitId);
+            if (!habit) return;
+            
+            const today = new Date().toDateString();
+            const card = document.querySelector(`[data-habit-id="${habitId}"]`);
+            
+            if (habit.completedToday) {
+                // Uncomplete habit
+                habit.completedToday = false;
+                habit.streak = Math.max(0, habit.streak - 1);
+                gameState.player.xp = Math.max(0, gameState.player.xp - habit.xp);
+                card.classList.remove('completed');
+            } else {
+                // Complete habit
+                habit.completedToday = true;
+                habit.lastCompleted = today;
+                habit.streak += 1;
+                habit.bestStreak = Math.max(habit.bestStreak, habit.streak);
+                gameState.player.xp += habit.xp;
+                gameState.player.currentStreak = Math.max(...gameState.habits.map(h => h.streak));
+                gameState.player.bestStreak = Math.max(gameState.player.bestStreak, gameState.player.currentStreak);
+                
+                // Add flip animation
+                card.classList.add('flipping');
+                setTimeout(() => {
+                    card.classList.remove('flipping');
+                    card.classList.add('completed');
+                }, 300);
+                
+                // XP glow animation
+                const xpBar = document.getElementById('xp-bar');
+                xpBar.style.boxShadow = '0 0 20px var(--neon-purple)';
+                setTimeout(() => {
+                    xpBar.style.boxShadow = '0 0 10px var(--neon-purple)';
+                }, 1000);
+            }
+            
+            saveGameState();
+            updateDashboard();
+            checkLevelUp();
+        }
+
+        function deleteHabit(habitId) {
+            if (confirm('Are you sure you want to delete this quest?')) {
+                gameState.habits = gameState.habits.filter(h => h.id !== habitId);
+                saveGameState();
+                renderHabits();
+                updateDashboard();
+            }
+        }
+
+        function renderHabits() {
+            const container = document.getElementById('habits-container');
+            const emptyState = document.getElementById('empty-habits');
+            
+            if (gameState.habits.length === 0) {
+                container.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            container.style.display = 'grid';
+            emptyState.style.display = 'none';
+            
+            const categoryIcons = {
+                health: '💪',
+                mind: '🧠',
+                skill: '⚡',
+                social: '👥',
+                creative: '🎨',
+                spiritual: '🧘'
+            };
+            
+            container.innerHTML = gameState.habits.map(habit => `
+                <div class="habit-card ${habit.completedToday ? 'completed' : ''}" data-habit-id="${habit.id}">
+                    <div class="habit-header">
+                        <div>
+                            <div class="habit-title">${categoryIcons[habit.category]} ${habit.name}</div>
+                            <span class="habit-priority priority-${habit.priority}">${habit.priority.toUpperCase()}</span>
+                        </div>
+                    </div>
+                    <div class="habit-stats">
+                        <div class="habit-stat">
+                            <div class="habit-stat-value">${habit.streak}</div>
+                            <div class="habit-stat-label">Current</div>
+                        </div>
+                        <div class="habit-stat">
+                            <div class="habit-stat-value">${habit.bestStreak}</div>
+                            <div class="habit-stat-label">Best</div>
+                        </div>
+                        <div class="habit-stat">
+                            <div class="habit-stat-value">${habit.xp}</div>
+                            <div class="habit-stat-label">XP</div>
+                        </div>
+                    </div>
+                    <button class="habit-complete-btn ${habit.completedToday ? 'completed' : ''}" 
+                            onclick="toggleHabit(${habit.id})">
+                        ${habit.completedToday ? '✓' : '○'}
+                    </button>
+                    <button onclick="deleteHabit(${habit.id})" 
+                            style="position: absolute; top: 0.5rem; right: 0.5rem; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem;">×</button>
+                </div>
+            `).join('');
+        }
+
+        // Penalty System Functions
+        function showPenaltyModal() {
+            const penalty = PENALTIES[Math.floor(Math.random() * PENALTIES.length)];
+            currentPenalty = penalty;
+            
+            document.getElementById('penalty-text').textContent = penalty;
+            document.getElementById('penalty-modal').classList.add('show');
+            
+            // Spin animation
+            const wheel = document.getElementById('penalty-wheel');
+            wheel.style.animation = 'spin 2s linear';
+            setTimeout(() => {
+                wheel.style.animation = 'none';
+            }, 2000);
+        }
+
+        function hidePenaltyModal() {
+            document.getElementById('penalty-modal').classList.remove('show');
+            gameState.player.xp = Math.max(0, gameState.player.xp - 50);
+            saveGameState();
+            updateDashboard();
+        }
+
+        function acceptPenalty() {
+            gameState.player.penalties += 1;
+            document.getElementById('penalty-modal').classList.remove('show');
+            saveGameState();
+            updateDashboard();
+            alert('Challenge accepted! Complete your penalty and continue your journey! 💪');
+        }
+
+        // Level up system
+        function checkLevelUp() {
+            const currentStage = getCurrentPlantStage();
+            const nextStage = PLANT_STAGES[currentStage.level];
+            
+            if (nextStage && gameState.player.xp >= nextStage.xpRequired && gameState.player.bestStreak >= nextStage.streakRequired) {
+                // Level up animation
+                showLevelUpAnimation(nextStage);
+                gameState.player.level = nextStage.level;
+                saveGameState();
+                updateDashboard();
+            }
+        }
+
+        function showLevelUpAnimation(newStage) {
+            // Create level up overlay
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.9);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 3000;
+                animation: levelUpFade 0.5s ease;
+            `;
+            
+            overlay.innerHTML = `
+                <div style="text-align: center; color: white;">
+                    <div style="font-size: 6rem; margin-bottom: 1rem; animation: levelUpBounce 1s ease;">${newRealm.icon}</div>
+                    <h1 style="font-size: 3rem; margin-bottom: 1rem; background: var(--gradient-primary); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">REALM CONQUERED!</h1>
+                    <h2 style="font-size: 2rem; color: var(--neon-cyan);">${newRealm.name}</h2>
+                    <p style="font-size: 1.2rem; color: var(--text-secondary); margin-top: 1rem;">Level ${newRealm.level} Achieved!</p>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            // Add confetti effect
+            createConfetti();
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                overlay.remove();
+            }, 3000);
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.cssText = `
+                    position: fixed;
+                    width: 10px;
+                    height: 10px;
+                    background: ${['var(--neon-purple)', 'var(--neon-cyan)', 'var(--neon-pink)', 'var(--neon-gold)'][Math.floor(Math.random() * 4)]};
+                    top: -10px;
+                    left: ${Math.random() * 100}%;
+                    z-index: 3001;
+                    animation: confettiFall ${2 + Math.random() * 3}s linear forwards;
+                `;
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            
+            @keyframes levelUpFade {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            
+            @keyframes levelUpBounce {
+                0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+                40% { transform: translateY(-30px); }
+                60% { transform: translateY(-15px); }
+            }
+            
+            @keyframes confettiFall {
+                to {
+                    transform: translateY(100vh) rotate(360deg);
+                    opacity: 0;
+                }
+            }
+            
+            .habit-card.flipping {
+                animation: cardFlip 0.6s ease-in-out;
+            }
+            
+            @keyframes cardFlip {
+                0% { transform: rotateY(0deg); }
+                50% { transform: rotateY(90deg); }
+                100% { transform: rotateY(0deg); }
+            }
+            
+            .modal {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+            }
+            
+            .modal.show {
+                display: flex;
+                animation: modalFadeIn 0.3s ease;
+            }
+            
+            @keyframes modalFadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            
+            .modal-content {
+                background: var(--bg-secondary);
+                border: var(--border-glow);
+                border-radius: 20px;
+                padding: 2rem;
+                max-width: 500px;
+                width: 90%;
+                max-height: 80vh;
+                overflow-y: auto;
+                animation: modalSlideIn 0.3s ease;
+            }
+            
+            @keyframes modalSlideIn {
+                from {
+                    transform: translateY(-50px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+            
+            .habit-card {
+                background: rgba(26, 26, 46, 0.9);
+                border: var(--border-glow);
+                border-radius: 15px;
+                padding: 1.5rem;
+                position: relative;
+                overflow: hidden;
+                transition: all 0.3s ease;
+                cursor: pointer;
+                transform-style: preserve-3d;
+            }
+            
+            .habit-card:hover {
+                transform: translateY(-5px) rotateY(5deg);
+                box-shadow: var(--shadow-hover);
+            }
+            
+            .habit-card.completed {
+                background: rgba(6, 182, 212, 0.2);
+                border-color: var(--neon-cyan);
+            }
+            
+            .habit-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                margin-bottom: 1rem;
+            }
+            
+            .habit-title {
+                font-size: 1.2rem;
+                font-weight: 600;
+                color: var(--text-primary);
+                margin-bottom: 0.5rem;
+            }
+            
+            .habit-priority {
+                padding: 0.25rem 0.75rem;
+                border-radius: 15px;
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+            
+            .priority-daily { background: var(--gradient-primary); }
+            .priority-weekly { background: var(--gradient-secondary); }
+            .priority-monthly { background: rgba(251, 191, 36, 0.3); color: var(--neon-gold); }
+            
+            .habit-stats {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 1rem;
+                padding-top: 1rem;
+                border-top: 1px solid rgba(139, 92, 246, 0.2);
+            }
+            
+            .habit-stat {
+                text-align: center;
+            }
+            
+            .habit-stat-value {
+                font-size: 1.5rem;
+                font-weight: bold;
+                color: var(--neon-cyan);
+            }
+            
+            .habit-stat-label {
+                font-size: 0.8rem;
+                color: var(--text-secondary);
+            }
+            
+            .habit-complete-btn {
+                position: absolute;
+                top: 1rem;
+                right: 1rem;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                border: 2px solid var(--neon-purple);
+                background: transparent;
+                color: var(--neon-purple);
+                cursor: pointer;
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 1.2rem;
+            }
+            
+            .habit-complete-btn:hover {
+                background: var(--neon-purple);
+                color: white;
+                transform: scale(1.1);
+            }
+            
+            .habit-complete-btn.completed {
+                background: var(--neon-cyan);
+                border-color: var(--neon-cyan);
+                color: white;
+            }
+            
+            .form-group {
+                margin-bottom: 1.5rem;
+            }
+            
+            .form-label {
+                display: block;
+                margin-bottom: 0.5rem;
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+            
+            .form-input,
+            .form-select {
+                width: 100%;
+                padding: 0.75rem;
+                border: var(--border-glow);
+                border-radius: 10px;
+                background: rgba(26, 26, 46, 0.8);
+                color: var(--text-primary);
+                font-size: 1rem;
+                transition: all 0.3s ease;
+            }
+            
+            .form-input:focus,
+            .form-select:focus {
+                outline: none;
+                border-color: var(--neon-cyan);
+                box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+            }
+            
+            .form-actions {
+                display: flex;
+                gap: 1rem;
+                justify-content: flex-end;
+                margin-top: 2rem;
+            }
+            
+            .modal-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 2rem;
+            }
+            
+            .modal-close {
+                background: none;
+                border: none;
+                color: var(--text-secondary);
+                font-size: 1.5rem;
+                cursor: pointer;
+                padding: 0.5rem;
+                border-radius: 50%;
+                transition: all 0.3s ease;
+            }
+            
+            .modal-close:hover {
+                background: rgba(255, 255, 255, 0.1);
+                color: var(--text-primary);
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Progress Section Functions
+        function updateProgressSection() {
+            updateRealmMap();
+            updateProgressStats();
+            generateHeatmap();
+            updateWeeklyChart();
+            updateCategoryPerformance();
+        }
+
+        function updateRealmMap() {
+            const realmNodes = document.querySelectorAll('.realm-node');
+            const currentLevel = getCurrentLevel();
+            
+            realmNodes.forEach((node, index) => {
+                const level = parseInt(node.dataset.level);
+                node.classList.remove('completed', 'current', 'locked');
+                
+                if (level < currentLevel) {
+                    node.classList.add('completed');
+                } else if (level === currentLevel) {
+                    node.classList.add('current');
+                } else {
+                    node.classList.add('locked');
+                }
+                
+                // Update plant info based on PLANT_STAGES data
+                if (PLANT_STAGES[level - 1]) {
+                    const stage = PLANT_STAGES[level - 1];
+                    node.querySelector('.realm-icon').textContent = stage.icon;
+                    node.querySelector('.realm-name').textContent = stage.name;
+                }
+            });
+        }
+
+        function updateProgressStats() {
+            // Update XP stats
+            document.getElementById('totalXP').textContent = gameState.player.xp.toLocaleString();
+            
+            // Calculate weekly XP (mock data for now)
+            const weeklyXP = Math.floor(gameState.player.xp * 0.1);
+            document.getElementById('weeklyXP').textContent = weeklyXP.toLocaleString();
+            
+            // Calculate daily average
+            const dailyAvg = (weeklyXP / 7).toFixed(1);
+            document.getElementById('dailyAvgXP').textContent = dailyAvg;
+            
+            // Update streak stats
+            document.getElementById('currentStreak').textContent = `${gameState.player.currentStreak} days`;
+            document.getElementById('bestStreak').textContent = `${gameState.player.bestStreak} days`;
+            
+            // Calculate streak rate
+            const streakRate = gameState.player.bestStreak > 0 ? 
+                Math.floor((gameState.player.currentStreak / gameState.player.bestStreak) * 100) : 0;
+            document.getElementById('streakRate').textContent = `${streakRate}%`;
+        }
+
+        function generateHeatmap() {
+            const heatmapGrid = document.getElementById('heatmapGrid');
+            if (!heatmapGrid) return;
+            
+            heatmapGrid.innerHTML = '';
+            
+            // Generate 365 days (53 weeks * 7 days)
+            const today = new Date();
+            const startDate = new Date(today);
+            startDate.setDate(today.getDate() - 364);
+            
+            for (let i = 0; i < 365; i++) {
+                const day = document.createElement('div');
+                day.className = 'heatmap-day';
+                
+                // Mock completion data - in real app, this would come from habit completion history
+                const completionLevel = Math.floor(Math.random() * 5);
+                if (completionLevel > 0) {
+                    day.setAttribute('data-level', completionLevel);
+                }
+                
+                // Add tooltip with date
+                const currentDate = new Date(startDate);
+                currentDate.setDate(startDate.getDate() + i);
+                day.title = `${currentDate.toDateString()}: ${completionLevel} habits completed`;
+                
+                heatmapGrid.appendChild(day);
+            }
+        }
+
+        function updateWeeklyChart() {
+            const weekDays = document.querySelectorAll('.week-day');
+            const habits = gameState.habits;
+            
+            weekDays.forEach((dayElement, index) => {
+                const dayBar = dayElement.querySelector('.day-bar');
+                const dayValue = dayElement.querySelector('.day-value');
+                
+                // Mock weekly performance data
+                const totalHabits = habits.length || 5;
+                const completedHabits = Math.floor(Math.random() * (totalHabits + 1));
+                const percentage = totalHabits > 0 ? (completedHabits / totalHabits) * 100 : 0;
+                
+                dayBar.style.height = `${percentage}%`;
+                dayValue.textContent = `${completedHabits}/${totalHabits}`;
+                
+                // Add color based on performance
+                if (percentage >= 80) {
+                    dayBar.style.background = 'var(--gradient-primary)';
+                } else if (percentage >= 60) {
+                    dayBar.style.background = 'var(--gradient-secondary)';
+                } else {
+                    dayBar.style.background = 'rgba(113, 113, 122, 0.5)';
+                }
+            });
+        }
+
+        function updateCategoryPerformance() {
+            const categories = [
+                { name: '💪 Health', selector: '.category-item:nth-child(1)' },
+                { name: '🧠 Learning', selector: '.category-item:nth-child(2)' },
+                { name: '💼 Work', selector: '.category-item:nth-child(3)' },
+                { name: '🎨 Creative', selector: '.category-item:nth-child(4)' }
+            ];
+            
+            categories.forEach((category, index) => {
+                const categoryElement = document.querySelector(category.selector);
+                if (!categoryElement) return;
+                
+                const categoryHabits = gameState.habits.filter(habit => 
+                    habit.category === category.name.split(' ')[1].toLowerCase()
+                );
+                
+                // Calculate performance based on completed habits in category
+                let performance = 75 + Math.floor(Math.random() * 25); // Mock data: 75-100%
+                
+                const percentageElement = categoryElement.querySelector('.category-percentage');
+                const fillElement = categoryElement.querySelector('.category-fill');
+                
+                if (percentageElement) percentageElement.textContent = `${performance}%`;
+                if (fillElement) fillElement.style.width = `${performance}%`;
+            });
+        }
+
+        // Simple chart drawing functions (using canvas)
+        function drawXPChart() {
+            const canvas = document.getElementById('xpChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Mock XP progression data
+            const xpData = [];
+            const currentXP = gameState.player.xp;
+            for (let i = 0; i < 30; i++) {
+                xpData.push(Math.max(0, currentXP - (30 - i) * 50 + Math.random() * 100));
+            }
+            
+            // Draw XP line chart
+            ctx.strokeStyle = '#8b5cf6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            xpData.forEach((xp, index) => {
+                const x = (index / (xpData.length - 1)) * width;
+                const y = height - (xp / Math.max(...xpData)) * height;
+                
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            
+            ctx.stroke();
+            
+            // Add glow effect
+            ctx.shadowColor = '#8b5cf6';
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+        }
+
+        function drawStreakChart() {
+            const canvas = document.getElementById('streakChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, width, height);
+            
+            // Mock streak data
+            const streakData = [];
+            for (let i = 0; i < 30; i++) {
+                streakData.push(Math.floor(Math.random() * 20));
+            }
+            
+            // Draw streak bars
+            const barWidth = width / streakData.length;
+            
+            streakData.forEach((streak, index) => {
+                const x = index * barWidth;
+                const barHeight = (streak / Math.max(...streakData)) * height;
+                const y = height - barHeight;
+                
+                // Gradient fill
+                const gradient = ctx.createLinearGradient(0, y, 0, height);
+                gradient.addColorStop(0, '#06b6d4');
+                gradient.addColorStop(1, '#8b5cf6');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x, y, barWidth - 2, barHeight);
+            });
+        }
+
+        // Achievements System
+        function initializeAchievements() {
+            // Add event listeners for category filters
+            document.querySelectorAll('.category-filter').forEach(filter => {
+                filter.addEventListener('click', (e) => {
+                    // Update active filter
+                    document.querySelectorAll('.category-filter').forEach(f => f.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    // Filter achievements
+                    const category = e.target.dataset.category;
+                    filterAchievements(category);
+                });
+            });
+            
+            updateAchievementStats();
+        }
+
+        function filterAchievements(category) {
+            const achievementCards = document.querySelectorAll('.achievement-card');
+            
+            achievementCards.forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.style.display = 'block';
+                    card.style.animation = 'achievementFadeIn 0.3s ease-out';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function updateAchievementStats() {
+            const achievementCards = document.querySelectorAll('.achievement-card');
+            const unlockedCards = document.querySelectorAll('.achievement-card.unlocked');
+            
+            const totalAchievements = achievementCards.length;
+            const unlockedCount = unlockedCards.length;
+            
+            // Calculate bonus XP from unlocked achievements
+            let bonusXP = 0;
+            unlockedCards.forEach(card => {
+                const rewardText = card.querySelector('.achievement-reward').textContent;
+                const xpMatch = rewardText.match(/\+(\d+)/);
+                if (xpMatch) {
+                    bonusXP += parseInt(xpMatch[1]);
+                }
+            });
+            
+            // Update stats display
+            document.getElementById('unlockedCount').textContent = unlockedCount;
+            document.getElementById('totalAchievements').textContent = totalAchievements;
+            document.getElementById('achievementXP').textContent = bonusXP.toLocaleString();
+        }
+
+        function checkAchievements() {
+            const player = gameState.player;
+            const habits = gameState.habits;
+            
+            // Check XP milestones
+            checkXPAchievements(player.xp);
+            
+            // Check streak achievements
+            checkStreakAchievements(player.currentStreak, player.bestStreak);
+            
+            // Check habit achievements
+            checkHabitAchievements(habits);
+            
+            // Check special achievements
+            checkSpecialAchievements(player, habits);
+        }
+
+        function checkXPAchievements(xp) {
+            const xpMilestones = [
+                { threshold: 100, id: 'power-starter' },
+                { threshold: 1000, id: 'xp-collector' },
+                { threshold: 10000, id: 'xp-master' }
+            ];
+            
+            xpMilestones.forEach(milestone => {
+                if (xp >= milestone.threshold) {
+                    unlockAchievement(milestone.id);
+                }
+            });
+        }
+
+        function checkStreakAchievements(currentStreak, bestStreak) {
+            const streakMilestones = [
+                { threshold: 3, id: 'first-flame' },
+                { threshold: 7, id: 'week-warrior' },
+                { threshold: 30, id: 'month-master' }
+            ];
+            
+            streakMilestones.forEach(milestone => {
+                if (bestStreak >= milestone.threshold) {
+                    unlockAchievement(milestone.id);
+                }
+            });
+        }
+
+        function checkHabitAchievements(habits) {
+            if (habits.length > 0) {
+                unlockAchievement('quest-beginner');
+            }
+            
+            // Count total completed tasks (mock calculation)
+            const totalTasks = habits.reduce((sum, habit) => sum + habit.streak, 0);
+            
+            if (totalTasks >= 50) {
+                unlockAchievement('habit-builder');
+            }
+            
+            if (totalTasks >= 500) {
+                unlockAchievement('consistency-king');
+            }
+        }
+
+        function checkSpecialAchievements(player, habits) {
+            // Early adopter - automatically unlocked
+            unlockAchievement('early-adopter');
+            
+            // Perfect week - check if all habits completed for 7 days (mock)
+            const perfectWeekProgress = Math.floor(Math.random() * 8); // Mock progress
+            if (perfectWeekProgress >= 7) {
+                unlockAchievement('perfect-week');
+            }
+            
+            // Realm conqueror - check current level
+            const currentLevel = getCurrentLevel();
+            if (currentLevel >= 20) {
+                unlockAchievement('realm-conqueror');
+            }
+        }
+
+        function unlockAchievement(achievementId) {
+            // Check if already unlocked
+            if (gameState.unlockedAchievements && gameState.unlockedAchievements.includes(achievementId)) {
+                return;
+            }
+            
+            // Initialize unlocked achievements array if it doesn't exist
+            if (!gameState.unlockedAchievements) {
+                gameState.unlockedAchievements = [];
+            }
+            
+            // Add to unlocked achievements
+            gameState.unlockedAchievements.push(achievementId);
+            
+            // Find achievement card and update it
+            const achievementCard = document.querySelector(`[data-achievement-id="${achievementId}"]`);
+            if (achievementCard) {
+                achievementCard.classList.remove('locked');
+                achievementCard.classList.add('unlocked');
+                
+                // Show unlock animation
+                showAchievementUnlock(achievementCard);
+            }
+            
+            // Update stats
+            updateAchievementStats();
+            
+            // Save game state
+            saveGameState();
+        }
+
+        function showAchievementUnlock(achievementCard) {
+            // Create unlock animation
+            achievementCard.style.animation = 'achievementUnlock 1s ease-out';
+            
+            // Show notification (could be enhanced with a modal)
+            const achievementName = achievementCard.querySelector('h3').textContent;
+            console.log(`🎉 Achievement Unlocked: ${achievementName}!`);
+            
+            // Reset animation after completion
+            setTimeout(() => {
+                achievementCard.style.animation = '';
+            }, 1000);
+        }
+
+        // Add CSS for achievement animations
+        const achievementAnimations = `
+            @keyframes achievementFadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            
+            @keyframes achievementUnlock {
+                0% {
+                    transform: scale(1);
+                    box-shadow: var(--shadow-glow);
+                }
+                50% {
+                    transform: scale(1.05);
+                    box-shadow: 0 0 30px rgba(139, 92, 246, 0.6);
+                }
+                100% {
+                    transform: scale(1);
+                    box-shadow: var(--shadow-hover);
+                }
+            }
+        `;
+        
+        const achievementStyle = document.createElement('style');
+        achievementStyle.textContent = achievementAnimations;
+        document.head.appendChild(achievementStyle);
+
+        // Settings System
+        function initializeSettings() {
+            // Load settings from localStorage
+            loadSettings();
+            
+            // Add event listeners for all settings
+            addSettingsEventListeners();
+            
+            // Update about section stats
+            updateAboutStats();
+        }
+
+        function loadSettings() {
+            const settings = JSON.parse(localStorage.getItem('realmConquerorSettings') || '{}');
+            
+            // Apply saved settings to form elements
+            Object.keys(settings).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    if (element.type === 'checkbox') {
+                        element.checked = settings[key];
+                    } else if (element.type === 'range') {
+                        element.value = settings[key];
+                        updateSliderValue(element);
+                    } else {
+                        element.value = settings[key];
+                    }
+                }
+            });
+        }
+
+        function saveSettings() {
+            const settings = {};
+            const settingElements = document.querySelectorAll('[id^="difficulty"], [id^="xpMultiplier"], [id^="enable"], [id^="reminderTime"], [id^="theme"], [id^="fontSize"], [id^="autoSaveInterval"]');
+            
+            settingElements.forEach(element => {
+                if (element.type === 'checkbox') {
+                    settings[element.id] = element.checked;
+                } else {
+                    settings[element.id] = element.value;
+                }
+            });
+            
+            localStorage.setItem('realmConquerorSettings', JSON.stringify(settings));
+        }
+
+        function addSettingsEventListeners() {
+            // Sliders
+            document.querySelectorAll('.setting-slider').forEach(slider => {
+                slider.addEventListener('input', (e) => {
+                    updateSliderValue(e.target);
+                    saveSettings();
+                });
+            });
+
+            // Checkboxes and selects
+            document.querySelectorAll('.setting-select, .setting-checkbox input, .setting-input').forEach(element => {
+                element.addEventListener('change', () => {
+                    saveSettings();
+                    applySettingChange(element);
+                });
+            });
+        }
+
+        function updateSliderValue(slider) {
+            const valueSpan = slider.parentElement.querySelector('.slider-value');
+            if (valueSpan) {
+                if (slider.id === 'xpMultiplier') {
+                    valueSpan.textContent = `${parseFloat(slider.value).toFixed(1)}x`;
+                } else if (slider.id === 'fontSize') {
+                    valueSpan.textContent = `${slider.value}px`;
+                }
+            }
+        }
+
+        function applySettingChange(element) {
+            switch (element.id) {
+                case 'theme':
+                    applyTheme(element.value);
+                    break;
+                case 'enableAnimations':
+                    toggleAnimations(element.checked);
+                    break;
+                case 'fontSize':
+                    applyFontSize(element.value);
+                    break;
+                case 'enableNotifications':
+                    if (element.checked) {
+                        requestNotificationPermission();
+                    }
+                    break;
+            }
+        }
+
+        function applyTheme(theme) {
+            // For now, we only have cosmic-neon theme
+            // In a full implementation, this would switch CSS variables
+            console.log(`Theme changed to: ${theme}`);
+        }
+
+        function toggleAnimations(enabled) {
+            document.body.style.setProperty('--animation-duration', enabled ? '0.3s' : '0s');
+        }
+
+        function applyFontSize(size) {
+            document.documentElement.style.fontSize = `${size}px`;
+        }
+
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        function updateAboutStats() {
+            // Update stats in about section
+            document.getElementById('totalHabitsCreated').textContent = gameState.habits.length;
+            document.getElementById('totalXPEarned').textContent = gameState.player.xp.toLocaleString();
+            
+            // Calculate days active (mock calculation)
+            const createdDate = new Date(gameState.createdAt || Date.now());
+            const daysActive = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
+            document.getElementById('totalDaysActive').textContent = Math.max(1, daysActive);
+        }
+
+        // Data Management Functions
+        function exportData() {
+            const data = {
+                gameState: gameState,
+                settings: JSON.parse(localStorage.getItem('realmConquerorSettings') || '{}'),
+                exportDate: new Date().toISOString(),
+                version: '1.0.0'
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `realm-conqueror-backup-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            console.log('✅ Data exported successfully!');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        
+                        if (data.gameState) {
+                            gameState = data.gameState;
+                            localStorage.setItem('realmConqueror', JSON.stringify(gameState));
+                        }
+                        
+                        if (data.settings) {
+                            localStorage.setItem('realmConquerorSettings', JSON.stringify(data.settings));
+                        }
+                        
+                        // Refresh the app
+                        location.reload();
+                        
+                    } catch (error) {
+                        console.error('❌ Failed to import data:', error);
+                        alert('Failed to import data. Please check the file format.');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        function resetAllData() {
+            if (confirm('⚠️ Are you sure you want to reset all data? This action cannot be undone!')) {
+                if (confirm('🚨 This will delete all your habits, progress, and achievements. Continue?')) {
+                    localStorage.removeItem('realmConqueror');
+                    localStorage.removeItem('realmConquerorSettings');
+                    location.reload();
+                }
+            }
+        }
+
+        function clearCache() {
+            if ('caches' in window) {
+                caches.keys().then(names => {
+                    names.forEach(name => {
+                        caches.delete(name);
+                    });
+                });
+            }
+            
+            // Clear other cached data
+            localStorage.removeItem('realmConquerorCache');
+            
+            alert('🧹 Cache cleared! The app will refresh.');
+            location.reload();
+        }
+
+        // Notification System
+        function showNotification(message, type = 'info', title = null, duration = 5000) {
+            const container = document.getElementById('notificationContainer');
+            if (!container) return;
+
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            
+            const icons = {
+                success: '✅',
+                error: '❌',
+                warning: '⚠️',
+                info: 'ℹ️'
+            };
+
+            notification.innerHTML = `
+                <div class="notification-icon">${icons[type] || icons.info}</div>
+                <div class="notification-content">
+                    ${title ? `<div class="notification-title">${title}</div>` : ''}
+                    <div class="notification-message">${message}</div>
+                </div>
+                <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+            `;
+
+            container.appendChild(notification);
+
+            // Trigger animation
+            setTimeout(() => notification.classList.add('show'), 10);
+
+            // Auto-remove after duration
+            if (duration > 0) {
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => notification.remove(), 300);
+                }, duration);
+            }
+
+            return notification;
+        }
+
+        // Enhanced habit completion with better feedback and animations
+        function completeHabit(habitId) {
+            try {
+                const habit = gameState.habits.find(h => h.id === habitId);
+                if (!habit) {
+                    showNotification('Habit not found!', 'error');
+                    return;
+                }
+
+                if (habit.completedToday) {
+                    showNotification('Habit already completed today!', 'warning');
+                    return;
+                }
+
+                // Add visual feedback immediately
+                const habitCard = document.querySelector(`[data-habit-id="${habitId}"]`);
+                if (habitCard) {
+                    habitCard.classList.add('completed', 'loading');
+                    
+                    // Add ripple effect
+                    createRippleEffect(habitCard.querySelector('.btn-complete'));
+                }
+
+                // Mark as completed
+                habit.completedToday = true;
+                habit.lastCompleted = new Date().toISOString();
+                habit.streak += 1;
+                habit.bestStreak = Math.max(habit.bestStreak, habit.streak);
+
+                // Award XP
+                const xpGained = habit.xp || 10;
+                const oldXP = gameState.player.xp;
+                gameState.player.xp += xpGained;
+
+                // Update streaks
+                gameState.player.currentStreak = Math.max(...gameState.habits.map(h => h.streak));
+                gameState.player.bestStreak = Math.max(gameState.player.bestStreak, gameState.player.currentStreak);
+
+                // Check for level up
+                const oldLevel = getCurrentLevel(oldXP);
+                const newLevel = getCurrentLevel();
+                
+                // Animate XP gain
+                animateXPGain(xpGained);
+                
+                if (newLevel > oldLevel) {
+                    showLevelUpAnimation(newLevel);
+                    showNotification(`🎉 Level Up! Welcome to ${PLANT_STAGES[newLevel - 1].name}!`, 'success', 'Plant Evolved!');
+                } else {
+                    showNotification(`+${xpGained} XP earned! Great job!`, 'success');
+                }
+
+                // Save and update UI with delay for animations
+                setTimeout(() => {
+                    if (habitCard) habitCard.classList.remove('loading');
+                    saveGameState();
+                    updateDashboard();
+                    renderHabits();
+                    updateProgressSection();
+                    checkAchievements();
+                }, 300);
+
+            } catch (error) {
+                console.error('Error completing habit:', error);
+                showNotification('Failed to complete habit. Please try again.', 'error');
+            }
+        }
+
+        // Create ripple effect on button click
+        function createRippleEffect(button) {
+            if (!button) return;
+            
+            const rect = button.getBoundingClientRect();
+            const ripple = document.createElement('span');
+            const size = Math.max(rect.width, rect.height);
+            
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = (event.clientX - rect.left - size / 2) + 'px';
+            ripple.style.top = (event.clientY - rect.top - size / 2) + 'px';
+            ripple.classList.add('ripple');
+            
+            button.appendChild(ripple);
+            
+            setTimeout(() => ripple.remove(), 600);
+        }
+
+        // Animate XP gain
+        function animateXPGain(xpGained) {
+            const xpDisplay = document.getElementById('player-xp');
+            if (!xpDisplay) return;
+
+            const floatingXP = document.createElement('div');
+            floatingXP.textContent = `+${xpGained} XP`;
+            floatingXP.style.cssText = `
+                position: absolute;
+                color: var(--neon-gold);
+                font-weight: bold;
+                font-size: 1.2rem;
+                pointer-events: none;
+                z-index: 1000;
+                animation: floatUp 2s ease-out forwards;
+            `;
+
+            const rect = xpDisplay.getBoundingClientRect();
+            floatingXP.style.left = rect.left + 'px';
+            floatingXP.style.top = rect.top + 'px';
+
+            document.body.appendChild(floatingXP);
+
+            // Add keyframe animation
+            if (!document.getElementById('floatUpAnimation')) {
+                const style = document.createElement('style');
+                style.id = 'floatUpAnimation';
+                style.textContent = `
+                    @keyframes floatUp {
+                        0% { transform: translateY(0); opacity: 1; }
+                        100% { transform: translateY(-50px); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+
+            setTimeout(() => floatingXP.remove(), 2000);
+        }
+
+        // Get current level with optional XP parameter
+        function getCurrentLevel(xp = null) {
+            const playerXP = xp !== null ? xp : gameState.player.xp;
+            let level = 1;
+            
+            for (let stage of PLANT_STAGES) {
+                if (playerXP >= stage.xpRequired) {
+                    level = stage.level;
+                }
+            }
+            
+            return level;
+        }
+
+        // Enhanced habit creation with validation
+        function addHabit() {
+            try {
+                const name = document.getElementById('habitName')?.value?.trim();
+                const priority = document.getElementById('habitPriority')?.value;
+                const category = document.getElementById('habitCategory')?.value;
+
+                // Validation
+                if (!name) {
+                    showNotification('Please enter a habit name', 'warning');
+                    return;
+                }
+
+                if (name.length > 50) {
+                    showNotification('Habit name must be 50 characters or less', 'warning');
+                    return;
+                }
+
+                if (gameState.habits.some(h => h.name.toLowerCase() === name.toLowerCase())) {
+                    showNotification('A habit with this name already exists', 'warning');
+                    return;
+                }
+
+                // Create new habit
+                const newHabit = {
+                    id: Date.now(),
+                    name: name,
+                    priority: priority || 'medium',
+                    category: category || 'general',
+                    xp: priority === 'high' ? 15 : priority === 'low' ? 5 : 10,
+                    streak: 0,
+                    bestStreak: 0,
+                    completedToday: false,
+                    lastCompleted: null,
+                    createdAt: new Date().toISOString()
+                };
+
+                gameState.habits.push(newHabit);
+                saveGameState();
+                renderHabits();
+                checkAchievements();
+
+                // Clear form and close modal
+                document.getElementById('habitName').value = '';
+                hideModal('habitModal');
+
+                showNotification(`"${name}" added to your quest log!`, 'success', 'New Quest Added!');
+
+            } catch (error) {
+                console.error('Error adding habit:', error);
+                showNotification('Failed to add habit. Please try again.', 'error');
+            }
+        }
+
+        // Keyboard shortcuts
+        function initializeKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                // Only trigger if not typing in an input
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                    return;
+                }
+
+                switch (e.key.toLowerCase()) {
+                    case 'h':
+                        if (e.ctrlKey || e.metaKey) {
+                            e.preventDefault();
+                            showModal('habitModal');
+                            showNotification('Add new habit shortcut: Ctrl+H', 'info', null, 2000);
+                        }
+                        break;
+                    case 'escape':
+                        // Close any open modals
+                        document.querySelectorAll('.modal.show').forEach(modal => {
+                            modal.classList.remove('show');
+                        });
+                        break;
+                    case '1':
+                    case '2':
+                    case '3':
+                    case '4':
+                    case '5':
+                        if (e.ctrlKey || e.metaKey) {
+                            e.preventDefault();
+                            const sections = ['dashboard', 'habits', 'progress', 'achievements', 'settings'];
+                            const sectionIndex = parseInt(e.key) - 1;
+                            if (sections[sectionIndex]) {
+                                showSection(sections[sectionIndex]);
+                            }
+                        }
+                        break;
+                }
+            });
+        }
+
+        // Performance optimization: Debounce function
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Performance optimization: Throttle function
+        function throttle(func, limit) {
+            let inThrottle;
+            return function() {
+                const args = arguments;
+                const context = this;
+                if (!inThrottle) {
+                    func.apply(context, args);
+                    inThrottle = true;
+                    setTimeout(() => inThrottle = false, limit);
+                }
+            }
+        }
+
+        // Optimized update functions with debouncing
+        const debouncedUpdateDashboard = debounce(updateDashboard, 100);
+        const debouncedUpdateProgress = debounce(updateProgressSection, 200);
+        const debouncedSaveGameState = debounce(saveGameState, 500);
+
+        // Help system
+        function showHelpModal() {
+            const helpContent = `
+                <div class="help-modal">
+                    <div class="help-header">
+                        <h2>🎮 Realm Conqueror Guide</h2>
+                        <p>Master the art of habit formation through epic realm progression!</p>
+                    </div>
+                    
+                    <div class="help-sections">
+                        <div class="help-section">
+                            <h3>⚔️ Getting Started</h3>
+                            <ul>
+                                <li><strong>Create Habits:</strong> Click "Add New Habit" to create your quests</li>
+                                <li><strong>Complete Daily:</strong> Mark habits as complete to earn XP and build streaks</li>
+                                <li><strong>Level Up:</strong> Progress through 20 challenging realms</li>
+                                <li><strong>Unlock Achievements:</strong> Earn badges for milestones and special accomplishments</li>
+                            </ul>
+                        </div>
+
+                        <div class="help-section">
+                            <h3>🏆 Progression System</h3>
+                            <ul>
+                                <li><strong>XP Rewards:</strong> High priority habits = 15 XP, Medium = 10 XP, Low = 5 XP</li>
+                                <li><strong>Streaks:</strong> Consecutive days of completion boost your realm progress</li>
+                                <li><strong>Realms:</strong> 20 levels from "Stone Age Wanderer" to "Eternal Conqueror"</li>
+                                <li><strong>Requirements:</strong> Higher realms need both XP and long streaks (up to 8+ years!)</li>
+                            </ul>
+                        </div>
+
+                        <div class="help-section">
+                            <h3>⚡ Keyboard Shortcuts</h3>
+                            <ul>
+                                <li><strong>Ctrl+H:</strong> Add new habit</li>
+                                <li><strong>Ctrl+1-5:</strong> Navigate between sections</li>
+                                <li><strong>Escape:</strong> Close modals</li>
+                            </ul>
+                        </div>
+
+                        <div class="help-section">
+                            <h3>📊 Features</h3>
+                            <ul>
+                                <li><strong>Progress Tracking:</strong> Visual charts and heatmaps</li>
+                                <li><strong>Achievements:</strong> 12+ unlockable badges</li>
+                                <li><strong>Customization:</strong> Themes, notifications, and settings</li>
+                                <li><strong>Offline Support:</strong> Works without internet connection</li>
+                                <li><strong>Data Export:</strong> Backup and restore your progress</li>
+                            </ul>
+                        </div>
+
+                        <div class="help-section">
+                            <h3>🎯 Pro Tips</h3>
+                            <ul>
+                                <li><strong>Start Small:</strong> Begin with 2-3 easy habits</li>
+                                <li><strong>Be Consistent:</strong> Daily completion is key to long streaks</li>
+                                <li><strong>Use Categories:</strong> Organize habits by Health, Learning, Work, etc.</li>
+                                <li><strong>Set Priorities:</strong> Focus on high-impact habits first</li>
+                                <li><strong>Track Progress:</strong> Check your heatmap and charts regularly</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.createElement('div');
+            modal.className = 'modal show';
+            modal.innerHTML = `
+                <div class="modal-content" style="max-width: 800px; max-height: 80vh; overflow-y: auto;">
+                    <div class="modal-header">
+                        <button class="modal-close" onclick="this.closest('.modal').remove()">×</button>
+                    </div>
+                    ${helpContent}
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        // Add help button to navigation
+        function addHelpButton() {
+            const nav = document.querySelector('.nav-tabs');
+            if (nav && !document.getElementById('helpButton')) {
+                const helpBtn = document.createElement('button');
+                helpBtn.id = 'helpButton';
+                helpBtn.className = 'btn btn-secondary tooltip';
+                helpBtn.setAttribute('data-tooltip', 'Help & Guide');
+                helpBtn.innerHTML = '❓';
+                helpBtn.onclick = showHelpModal;
+                helpBtn.style.marginLeft = 'auto';
+                nav.appendChild(helpBtn);
+            }
+        }
+
+        // Performance monitoring
+        function measurePerformance(name, fn) {
+            const start = performance.now();
+            const result = fn();
+            const end = performance.now();
+            console.log(`⚡ ${name}: ${(end - start).toFixed(2)}ms`);
+            return result;
+        }
+
+        // Initialize app with performance optimizations
+        function init() {
+            try {
+                console.log('🚀 Initializing Realm Conqueror...');
+                
+                measurePerformance('Load Game State', loadGameState);
+                measurePerformance('Update Dashboard', updateDashboard);
+                measurePerformance('Update Habits Display', renderHabits);
+                measurePerformance('Update Progress Section', updateProgressSection);
+                measurePerformance('Initialize Achievements', initializeAchievements);
+                measurePerformance('Initialize Settings', initializeSettings);
+                measurePerformance('Initialize Navigation', initNavigation);
+                
+                initializeKeyboardShortcuts();
+                addHelpButton();
+                
+                // Check for new achievements
+                checkAchievements();
+                
+                // Draw charts after a short delay to ensure canvas elements are ready
+                setTimeout(() => {
+                    measurePerformance('Draw Charts', () => {
+                        drawXPChart();
+                        drawStreakChart();
+                    });
+                }, 100);
+                
+                // Initialize sample habits if none exist
+                if (gameState.habits.length === 0) {
+                    gameState.habits = [
+                        {
+                            id: 1,
+                            name: "Morning Exercise",
+                            priority: "daily",
+                            category: "health",
+                            xp: 10,
+                            streak: 0,
+                            bestStreak: 0,
+                            completedToday: false,
+                            lastCompleted: null,
+                            createdAt: new Date().toISOString()
+                        },
+                        {
+                            id: 2,
+                            name: "Read for 30 minutes",
+                            priority: "daily",
+                            category: "mind",
+                            xp: 10,
+                            streak: 0,
+                            bestStreak: 0,
+                            completedToday: false,
+                            lastCompleted: null,
+                            createdAt: new Date().toISOString()
+                        }
+                    ];
+                    saveGameState();
+                }
+                
+                // Add creation date if not exists
+                if (!gameState.createdAt) {
+                    gameState.createdAt = new Date().toISOString();
+                    saveGameState();
+                }
+
+                // Show welcome message for new users
+                if (gameState.habits.length <= 2 && gameState.player.xp === 0) {
+                    setTimeout(() => {
+                        showNotification('Welcome to Realm Conqueror! Click the ❓ button for help getting started.', 'info', 'Welcome, Adventurer!', 10000);
+                    }, 1000);
+                }
+
+                console.log('✅ Realm Conqueror initialized successfully!');
+
+            } catch (error) {
+                console.error('Failed to initialize app:', error);
+                showNotification('Failed to load the application. Please refresh the page.', 'error', 'Initialization Error');
+            }
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
