@@ -2,12 +2,16 @@
 
 A gamified habit tracker that grows virtual plants as you build real habits. No backend required - runs entirely in your browser with offline support.
 
+## 🌐 Live Demo
+**Try it now:** https://adityasalunke255.github.io/habit-tracker/realm-tracker.html
+
 ## Features
-- Visual plant growth tied to habit completion
-- Skip token system to maintain streaks
-- XP points and achievement badges
-- Mobile-responsive PWA design
-- Offline functionality with localStorage
+- 🌱 Visual plant growth tied to habit completion (10 evolution stages)
+- 🎯 Skip token system to maintain streaks
+- ⚡ XP points and achievement badges
+- 📱 Mobile-responsive PWA design
+- 💾 Offline functionality with localStorage
+- 🎮 Gamified experience with penalties and rewards
 
 ## How to Run Locally
 1. Clone this repository
